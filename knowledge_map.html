@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Knowledge Map</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#08080b;color:#d0d0d8;font-family:'Courier New',monospace;height:100vh;display:flex;overflow:hidden}
+#canvas-wrap{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#0d0d14 0%,#08080b 100%)}
+canvas{display:block}
+.sidebar{width:260px;flex-shrink:0;background:#0d0d12;border-left:1px solid #1e1e24;display:flex;flex-direction:column;overflow-y:auto}
+.sb{padding:16px;border-bottom:1px solid #1e1e24}
+.sbt{font-size:9px;letter-spacing:2px;color:#404048;text-transform:uppercase;margin-bottom:12px}
+.app-title{font-size:12px;color:#fff;letter-spacing:3px;font-weight:bold;margin-bottom:3px}
+.app-sub{font-size:9px;color:#404048;letter-spacing:1px}
+input.search{width:100%;background:rgba(255,255,255,0.03);border:1px solid #1e1e24;color:#d0d0d8;font-family:inherit;font-size:11px;padding:7px 10px;outline:none}
+input.search:focus{border-color:#404048}
+.fr{display:flex;align-items:center;gap:8px;font-size:10px;color:#606068;margin-bottom:7px;cursor:pointer}
+.fr input{accent-color:#606068;cursor:pointer}
+.fr:hover{color:#a0a0a8}
+.slw{margin-top:12px}
+.slm{display:flex;justify-content:space-between;font-size:9px;color:#404048;margin-bottom:4px}
+input[type=range]{-webkit-appearance:none;width:100%;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:#fff;cursor:pointer;margin-top:-4px}
+input[type=range]::-webkit-slider-runnable-track{width:100%;height:1px;background:#1e1e24}
+.lr{display:flex;align-items:center;gap:9px;font-size:10px;color:#606068;margin-bottom:8px}
+.lhub{width:12px;height:12px;background:#fff;border-radius:50%;flex-shrink:0}
+.lfield{width:11px;height:11px;border:1.5px solid #888;border-radius:50%;flex-shrink:0}
+.lsub{width:9px;height:9px;border:1px solid #555;flex-shrink:0}
+.ldeep{width:8px;height:8px;border:1px solid #333;border-radius:1px;flex-shrink:0}
+.lemg{width:9px;height:9px;border:1px solid #4a9eff;transform:rotate(45deg);flex-shrink:0}
+.lppl{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid #666;flex-shrink:0}
+.lbk{width:15px;height:9px;border:1px solid #777;border-radius:1px;flex-shrink:0}
+#tooltip{position:absolute;padding:6px 10px;background:#0d0d12;border:1px solid #1e1e24;font-size:10px;color:#d0d0d8;pointer-events:none;display:none;max-width:200px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+  <div id="tooltip"></div>
+</div>
+<div class="sidebar">
+  <div class="sb"><div class="app-title">KNOWLEDGE MAP</div><div class="app-sub">THE GREAT NETWORK OF IDEAS</div></div>
+  <div class="sb">
+    <div class="sbt">Search</div>
+    <input class="search" id="search" placeholder="Search concepts, people, works..." autocomplete="off">
+  </div>
+  <div class="sb">
+    <div class="sbt">Domains</div>
+    <label class="fr"><input type="checkbox" class="df" value="Natural Sciences" checked> Natural Sciences</label>
+    <label class="fr"><input type="checkbox" class="df" value="Formal Sciences" checked> Formal Sciences</label>
+    <label class="fr"><input type="checkbox" class="df" value="Social Sciences" checked> Social Sciences</label>
+    <label class="fr"><input type="checkbox" class="df" value="Humanities" checked> Humanities</label>
+    <label class="fr"><input type="checkbox" class="df" value="Applied Sciences" checked> Applied Sciences</label>
+    <label class="fr"><input type="checkbox" class="df" value="Interdisciplinary" checked> Interdisciplinary</label>
+  </div>
+  <div class="sb">
+    <div class="sbt">Visibility</div>
+    <label class="fr"><input type="checkbox" id="tp" checked> Key Figures</label>
+    <label class="fr"><input type="checkbox" id="te" checked> Emerging Fields</label>
+    <label class="fr"><input type="checkbox" id="tb" checked> Seminal Works</label>
+    <label class="fr"><input type="checkbox" id="td" checked> Deep Concepts</label>
+    <div class="slw">
+      <div class="slm"><span>Min Link Strength</span><span id="wv">1</span></div>
+      <input type="range" id="ws" min="1" max="5" value="1" step="1">
+    </div>
+  </div>
+  <div class="sb">
+    <div class="sbt">Legend</div>
+    <div class="lr"><span class="lhub"></span>Macro Domain</div>
+    <div class="lr"><span class="lfield"></span>Core Field</div>
+    <div class="lr"><span class="lsub"></span>Sub-discipline</div>
+    <div class="lr"><span class="ldeep"></span>Deep Concept</div>
+    <div class="lr"><span class="lemg"></span>Emerging Field</div>
+    <div class="lr"><span class="lppl"></span>Key Figure</div>
+    <div class="lr"><span class="lbk"></span>Seminal Work</div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const NODES = [];
+const EDGES = [];
+const n = (id, domain, type) => NODES.push({id, domain, type, x:0, y:0, vx:0, vy:0, hidden:false});
+const e = (s, t, kind, w) => EDGES.push({s, t, kind, w});
+
+// NATURAL SCIENCES
+n("Natural Sciences","Natural Sciences","hub");
+n("Physics","Natural Sciences","field"); n("Chemistry","Natural Sciences","field");
+n("Biology","Natural Sciences","field"); n("Earth Science","Natural Sciences","field");
+n("Astronomy","Natural Sciences","field");
+n("Classical Mechanics","Natural Sciences","sub"); n("Quantum Mechanics","Natural Sciences","sub");
+n("Thermodynamics","Natural Sciences","sub"); n("Electromagnetism","Natural Sciences","sub");
+n("Nuclear Physics","Natural Sciences","sub"); n("Particle Physics","Natural Sciences","sub");
+n("Optics","Natural Sciences","sub"); n("Fluid Dynamics","Natural Sciences","sub");
+n("General Relativity","Natural Sciences","deep"); n("Special Relativity","Natural Sciences","deep");
+n("Quantum Field Theory","Natural Sciences","deep"); n("Statistical Mechanics","Natural Sciences","deep");
+n("Superstring Theory","Natural Sciences","deep"); n("Plasma Physics","Natural Sciences","deep");
+n("Astrophysics","Natural Sciences","sub"); n("Cosmology","Natural Sciences","sub");
+n("Planetary Science","Natural Sciences","sub"); n("Black Holes","Natural Sciences","deep");
+n("Dark Matter & Dark Energy","Natural Sciences","deep"); n("Stellar Physics","Natural Sciences","deep");
+n("Organic Chemistry","Natural Sciences","sub"); n("Inorganic Chemistry","Natural Sciences","sub");
+n("Physical Chemistry","Natural Sciences","sub"); n("Biochemistry","Natural Sciences","sub");
+n("Analytical Chemistry","Natural Sciences","sub"); n("Materials Science","Natural Sciences","deep");
+n("Polymer Science","Natural Sciences","deep"); n("Electrochemistry","Natural Sciences","deep");
+n("Cell Biology","Natural Sciences","sub"); n("Genetics","Natural Sciences","sub");
+n("Evolutionary Biology","Natural Sciences","sub"); n("Ecology","Natural Sciences","sub");
+n("Microbiology","Natural Sciences","sub"); n("Virology","Natural Sciences","sub");
+n("Molecular Biology","Natural Sciences","deep"); n("Neuroscience","Natural Sciences","deep");
+n("Immunology","Natural Sciences","deep"); n("Epigenetics","Natural Sciences","deep");
+n("Geology","Natural Sciences","sub"); n("Meteorology","Natural Sciences","sub");
+n("Oceanography","Natural Sciences","sub"); n("Paleontology","Natural Sciences","sub");
+n("Climatology","Natural Sciences","deep"); n("Seismology","Natural Sciences","deep");
+n("Astrobiology","Natural Sciences","emerging"); n("Synthetic Biology","Natural Sciences","emerging");
+n("CRISPR/Gene Editing","Natural Sciences","emerging"); n("Nanotechnology","Natural Sciences","emerging");
+n("Quantum Biology","Natural Sciences","emerging"); n("Systems Biology","Natural Sciences","emerging");
+n("Albert Einstein","Natural Sciences","person"); n("Isaac Newton","Natural Sciences","person");
+n("Richard Feynman","Natural Sciences","person"); n("Marie Curie","Natural Sciences","person");
+n("Charles Darwin","Natural Sciences","person"); n("Rosalind Franklin","Natural Sciences","person");
+n("Carl Sagan","Natural Sciences","person"); n("Niels Bohr","Natural Sciences","person");
+n("Stephen Hawking","Natural Sciences","person"); n("Gregor Mendel","Natural Sciences","person");
+n("On the Origin of Species","Natural Sciences","book"); n("A Brief History of Time","Natural Sciences","book");
+n("The Selfish Gene","Natural Sciences","book"); n("Principia (Newton)","Natural Sciences","book");
+n("The Double Helix","Natural Sciences","book"); n("Cosmos","Natural Sciences","book");
+n("QED (Feynman)","Natural Sciences","book"); n("The Elegant Universe","Natural Sciences","book");
+n("Silent Spring","Natural Sciences","book");
+
+// FORMAL SCIENCES
+n("Formal Sciences","Formal Sciences","hub");
+n("Mathematics","Formal Sciences","field"); n("Statistics","Formal Sciences","field");
+n("Logic","Formal Sciences","field"); n("Computer Science","Formal Sciences","field");
+n("Algebra","Formal Sciences","sub"); n("Linear Algebra","Formal Sciences","sub");
+n("Calculus","Formal Sciences","sub"); n("Topology","Formal Sciences","sub");
+n("Number Theory","Formal Sciences","sub"); n("Graph Theory","Formal Sciences","sub");
+n("Combinatorics","Formal Sciences","sub"); n("Differential Equations","Formal Sciences","sub");
+n("Abstract Algebra","Formal Sciences","deep"); n("Category Theory","Formal Sciences","deep");
+n("Set Theory","Formal Sciences","deep"); n("Differential Geometry","Formal Sciences","deep");
+n("Numerical Analysis","Formal Sciences","deep"); n("Discrete Mathematics","Formal Sciences","deep");
+n("Probability Theory","Formal Sciences","sub"); n("Bayesian Statistics","Formal Sciences","sub");
+n("Stochastic Processes","Formal Sciences","sub"); n("Causal Inference","Formal Sciences","deep");
+n("Statistical Learning Theory","Formal Sciences","deep"); n("Time Series Analysis","Formal Sciences","deep");
+n("Propositional Logic","Formal Sciences","sub"); n("First-Order Logic","Formal Sciences","sub");
+n("Modal Logic","Formal Sciences","sub"); n("Proof Theory","Formal Sciences","deep");
+n("Computability Theory","Formal Sciences","deep"); n("Gödel's Incompleteness","Formal Sciences","deep");
+n("Algorithms","Formal Sciences","sub"); n("Data Structures","Formal Sciences","sub");
+n("Cryptography","Formal Sciences","sub"); n("Information Theory","Formal Sciences","sub");
+n("Programming Languages","Formal Sciences","sub"); n("Computer Architecture","Formal Sciences","sub");
+n("Distributed Systems","Formal Sciences","sub"); n("Computer Vision","Formal Sciences","sub");
+n("Computational Complexity","Formal Sciences","deep"); n("Type Theory","Formal Sciences","deep");
+n("Formal Verification","Formal Sciences","deep"); n("Compiler Design","Formal Sciences","deep");
+n("Quantum Computing","Formal Sciences","emerging"); n("Machine Learning","Formal Sciences","emerging");
+n("Deep Learning","Formal Sciences","emerging"); n("Natural Language Processing","Formal Sciences","emerging");
+n("Reinforcement Learning","Formal Sciences","emerging"); n("Generative AI","Formal Sciences","emerging");
+n("Artificial General Intelligence","Formal Sciences","emerging");
+n("Alan Turing","Formal Sciences","person"); n("Ada Lovelace","Formal Sciences","person");
+n("John von Neumann","Formal Sciences","person"); n("Claude Shannon","Formal Sciences","person");
+n("Leonhard Euler","Formal Sciences","person"); n("Grace Hopper","Formal Sciences","person");
+n("Kurt Gödel","Formal Sciences","person"); n("Edsger Dijkstra","Formal Sciences","person");
+n("Georg Cantor","Formal Sciences","person"); n("David Hilbert","Formal Sciences","person");
+n("CLRS (Algorithms)","Formal Sciences","book"); n("Gödel Escher Bach","Formal Sciences","book");
+n("A Math Theory of Comm.","Formal Sciences","book"); n("SICP","Formal Sciences","book");
+n("The Elements (Euclid)","Formal Sciences","book"); n("Concrete Mathematics","Formal Sciences","book");
+
+// SOCIAL SCIENCES
+n("Social Sciences","Social Sciences","hub");
+n("Psychology","Social Sciences","field"); n("Economics","Social Sciences","field");
+n("Sociology","Social Sciences","field"); n("Political Science","Social Sciences","field");
+n("Anthropology","Social Sciences","field");
+n("Cognitive Psychology","Social Sciences","sub"); n("Clinical Psychology","Social Sciences","sub");
+n("Developmental Psychology","Social Sciences","sub"); n("Social Psychology","Social Sciences","sub");
+n("Neuropsychology","Social Sciences","sub"); n("Evolutionary Psychology","Social Sciences","deep");
+n("Positive Psychology","Social Sciences","deep"); n("Psycholinguistics","Social Sciences","deep");
+n("Microeconomics","Social Sciences","sub"); n("Macroeconomics","Social Sciences","sub");
+n("Game Theory","Social Sciences","sub"); n("Development Economics","Social Sciences","sub");
+n("Labor Economics","Social Sciences","sub"); n("Econometrics","Social Sciences","deep");
+n("Environmental Economics","Social Sciences","deep"); n("Public Economics","Social Sciences","deep");
+n("Criminology","Social Sciences","sub"); n("Demography","Social Sciences","sub");
+n("Urban Sociology","Social Sciences","sub"); n("Cultural Sociology","Social Sciences","sub");
+n("Social Stratification","Social Sciences","sub"); n("Gender Studies","Social Sciences","deep");
+n("Race & Ethnicity Studies","Social Sciences","deep");
+n("International Relations","Social Sciences","sub"); n("Political Theory","Social Sciences","sub");
+n("Public Policy","Social Sciences","sub"); n("Comparative Politics","Social Sciences","sub");
+n("Geopolitics","Social Sciences","deep");
+n("Cultural Anthropology","Social Sciences","sub"); n("Physical Anthropology","Social Sciences","sub");
+n("Linguistic Anthropology","Social Sciences","sub");
+n("Behavioral Economics","Social Sciences","emerging"); n("Cognitive Science","Social Sciences","emerging");
+n("Computational Social Science","Social Sciences","emerging"); n("Neuroeconomics","Social Sciences","emerging");
+n("Digital Sociology","Social Sciences","emerging"); n("Social Neuroscience","Social Sciences","emerging");
+n("Adam Smith","Social Sciences","person"); n("Karl Marx","Social Sciences","person");
+n("John Maynard Keynes","Social Sciences","person"); n("Sigmund Freud","Social Sciences","person");
+n("Max Weber","Social Sciences","person"); n("Hannah Arendt","Social Sciences","person");
+n("Émile Durkheim","Social Sciences","person"); n("Daniel Kahneman","Social Sciences","person");
+n("Pierre Bourdieu","Social Sciences","person"); n("Jean Piaget","Social Sciences","person");
+n("The Wealth of Nations","Social Sciences","book"); n("Das Kapital","Social Sciences","book");
+n("Thinking Fast and Slow","Social Sciences","book"); n("The Protestant Ethic","Social Sciences","book");
+n("Guns Germs and Steel","Social Sciences","book"); n("The Interpretation of Dreams","Social Sciences","book");
+n("Origins of Totalitarianism","Social Sciences","book");
+
+// HUMANITIES
+n("Humanities","Humanities","hub");
+n("Philosophy","Humanities","field"); n("History","Humanities","field");
+n("Linguistics","Humanities","field"); n("Literature","Humanities","field");
+n("Arts","Humanities","field");
+n("Ethics","Humanities","sub"); n("Epistemology","Humanities","sub");
+n("Metaphysics","Humanities","sub"); n("Aesthetics","Humanities","sub");
+n("Philosophy of Mind","Humanities","sub"); n("Philosophy of Science","Humanities","sub");
+n("Political Philosophy","Humanities","sub");
+n("Existentialism","Humanities","deep"); n("Phenomenology","Humanities","deep");
+n("Analytic Philosophy","Humanities","deep"); n("Continental Philosophy","Humanities","deep");
+n("Philosophy of Language","Humanities","deep"); n("Philosophy of Mathematics","Humanities","deep");
+n("Ancient History","Humanities","sub"); n("Modern History","Humanities","sub");
+n("Intellectual History","Humanities","sub"); n("Economic History","Humanities","sub");
+n("History of Science","Humanities","deep"); n("Historiography","Humanities","deep");
+n("Syntax","Humanities","sub"); n("Semantics","Humanities","sub");
+n("Pragmatics","Humanities","sub"); n("Phonology","Humanities","sub");
+n("Sociolinguistics","Humanities","sub"); n("Historical Linguistics","Humanities","deep");
+n("Literary Theory","Humanities","sub"); n("Comparative Literature","Humanities","sub");
+n("Narrative Theory","Humanities","sub"); n("Poetry","Humanities","sub");
+n("Art History","Humanities","sub"); n("Music Theory","Humanities","sub");
+n("Film Studies","Humanities","sub"); n("Semiotics","Humanities","deep");
+n("Digital Humanities","Humanities","emerging"); n("Critical Theory","Humanities","emerging");
+n("Media Studies","Humanities","emerging"); n("Posthumanism","Humanities","emerging");
+n("Aristotle","Humanities","person"); n("Plato","Humanities","person");
+n("Immanuel Kant","Humanities","person"); n("Friedrich Nietzsche","Humanities","person");
+n("Michel Foucault","Humanities","person"); n("Noam Chomsky","Humanities","person");
+n("Ludwig Wittgenstein","Humanities","person"); n("Simone de Beauvoir","Humanities","person");
+n("Jacques Derrida","Humanities","person"); n("Martin Heidegger","Humanities","person");
+n("The Republic (Plato)","Humanities","book"); n("Critique of Pure Reason","Humanities","book");
+n("Beyond Good and Evil","Humanities","book"); n("Discipline and Punish","Humanities","book");
+n("Being and Time","Humanities","book"); n("The Second Sex","Humanities","book");
+n("Philosophical Investigations","Humanities","book"); n("Of Grammatology","Humanities","book");
+
+// APPLIED SCIENCES
+n("Applied Sciences","Applied Sciences","hub");
+n("Engineering","Applied Sciences","field"); n("Medicine","Applied Sciences","field");
+n("Architecture","Applied Sciences","field"); n("Business","Applied Sciences","field");
+n("Agriculture","Applied Sciences","field");
+n("Civil Engineering","Applied Sciences","sub"); n("Mechanical Engineering","Applied Sciences","sub");
+n("Electrical Engineering","Applied Sciences","sub"); n("Aerospace Engineering","Applied Sciences","sub");
+n("Chemical Engineering","Applied Sciences","sub"); n("Software Engineering","Applied Sciences","sub");
+n("Robotics","Applied Sciences","sub"); n("Systems Engineering","Applied Sciences","sub");
+n("Control Theory","Applied Sciences","deep"); n("Signal Processing","Applied Sciences","deep");
+n("Telecommunications","Applied Sciences","deep"); n("Structural Engineering","Applied Sciences","deep");
+n("Pharmacology","Applied Sciences","sub"); n("Epidemiology","Applied Sciences","sub");
+n("Public Health","Applied Sciences","sub"); n("Psychiatry","Applied Sciences","sub");
+n("Surgery","Applied Sciences","sub"); n("Radiology","Applied Sciences","sub");
+n("Oncology","Applied Sciences","deep"); n("Genomic Medicine","Applied Sciences","deep");
+n("Neurology (Clinical)","Applied Sciences","deep");
+n("Urban Planning","Applied Sciences","sub"); n("Sustainable Design","Applied Sciences","sub");
+n("Finance","Applied Sciences","sub"); n("Management","Applied Sciences","sub");
+n("Marketing","Applied Sciences","sub"); n("Entrepreneurship","Applied Sciences","sub");
+n("Operations Research","Applied Sciences","sub"); n("Agronomy","Applied Sciences","sub");
+n("Food Science","Applied Sciences","sub"); n("Soil Science","Applied Sciences","sub");
+n("Biomedical Engineering","Applied Sciences","emerging");
+n("Precision Medicine","Applied Sciences","emerging");
+n("Smart Cities","Applied Sciences","emerging"); n("FinTech","Applied Sciences","emerging");
+n("Renewable Energy","Applied Sciences","emerging"); n("Autonomous Vehicles","Applied Sciences","emerging");
+n("Nikola Tesla","Applied Sciences","person"); n("Louis Pasteur","Applied Sciences","person");
+n("Florence Nightingale","Applied Sciences","person"); n("Frank Lloyd Wright","Applied Sciences","person");
+n("Peter Drucker","Applied Sciences","person");
+n("The Innovator's Dilemma","Applied Sciences","book");
+n("The Design of Everyday Things","Applied Sciences","book");
+n("Thinking in Systems","Applied Sciences","book");
+
+// INTERDISCIPLINARY
+n("Interdisciplinary","Interdisciplinary","hub");
+n("Complexity Science","Interdisciplinary","field"); n("Systems Thinking","Interdisciplinary","field");
+n("Information Science","Interdisciplinary","field"); n("Environmental Science","Interdisciplinary","field");
+n("Bioethics","Interdisciplinary","field"); n("Network Science","Interdisciplinary","sub");
+n("Chaos Theory","Interdisciplinary","sub"); n("Cybernetics","Interdisciplinary","sub");
+n("Emergence","Interdisciplinary","sub"); n("Evolutionary Game Theory","Interdisciplinary","sub");
+n("Bioinformatics","Interdisciplinary","emerging"); n("Computational Neuroscience","Interdisciplinary","emerging");
+n("Econophysics","Interdisciplinary","emerging");
+n("Norbert Wiener","Interdisciplinary","person"); n("Ilya Prigogine","Interdisciplinary","person");
+n("Herbert Simon","Interdisciplinary","person");
+n("Emergence (Holland)","Interdisciplinary","book"); n("Thinking in Systems (Meadows)","Interdisciplinary","book");
+
+// ── EDGES ─────────────────────────────────────────────────────────
+// Hierarchy
+const H2F = {"Natural Sciences":["Physics","Chemistry","Biology","Earth Science","Astronomy"],
+  "Formal Sciences":["Mathematics","Statistics","Logic","Computer Science"],
+  "Social Sciences":["Psychology","Economics","Sociology","Political Science","Anthropology"],
+  "Humanities":["Philosophy","History","Linguistics","Literature","Arts"],
+  "Applied Sciences":["Engineering","Medicine","Architecture","Business","Agriculture"],
+  "Interdisciplinary":["Complexity Science","Systems Thinking","Information Science","Environmental Science","Bioethics"]};
+Object.entries(H2F).forEach(([h,fs])=>fs.forEach(f=>e(h,f,"hier",5)));
+
+const F2S = {
+  "Physics":["Classical Mechanics","Quantum Mechanics","Thermodynamics","Electromagnetism","Nuclear Physics","Particle Physics","Optics","Fluid Dynamics"],
+  "Astronomy":["Astrophysics","Cosmology","Planetary Science"],
+  "Chemistry":["Organic Chemistry","Inorganic Chemistry","Physical Chemistry","Biochemistry","Analytical Chemistry"],
+  "Biology":["Cell Biology","Genetics","Evolutionary Biology","Ecology","Microbiology","Virology"],
+  "Earth Science":["Geology","Meteorology","Oceanography","Paleontology"],
+  "Mathematics":["Algebra","Linear Algebra","Calculus","Topology","Number Theory","Graph Theory","Combinatorics","Differential Equations"],
+  "Statistics":["Probability Theory","Bayesian Statistics","Stochastic Processes"],
+  "Logic":["Propositional Logic","First-Order Logic","Modal Logic"],
+  "Computer Science":["Algorithms","Data Structures","Cryptography","Information Theory","Programming Languages","Computer Architecture","Distributed Systems","Computer Vision"],
+  "Psychology":["Cognitive Psychology","Clinical Psychology","Developmental Psychology","Social Psychology","Neuropsychology"],
+  "Economics":["Microeconomics","Macroeconomics","Game Theory","Development Economics","Labor Economics"],
+  "Sociology":["Criminology","Demography","Urban Sociology","Cultural Sociology","Social Stratification"],
+  "Political Science":["International Relations","Political Theory","Public Policy","Comparative Politics"],
+  "Anthropology":["Cultural Anthropology","Physical Anthropology","Linguistic Anthropology"],
+  "Philosophy":["Ethics","Epistemology","Metaphysics","Aesthetics","Philosophy of Mind","Philosophy of Science","Political Philosophy"],
+  "History":["Ancient History","Modern History","Intellectual History","Economic History"],
+  "Linguistics":["Syntax","Semantics","Pragmatics","Phonology","Sociolinguistics"],
+  "Literature":["Literary Theory","Comparative Literature","Narrative Theory","Poetry"],
+  "Arts":["Art History","Music Theory","Film Studies"],
+  "Engineering":["Civil Engineering","Mechanical Engineering","Electrical Engineering","Aerospace Engineering","Chemical Engineering","Software Engineering","Robotics","Systems Engineering"],
+  "Medicine":["Pharmacology","Epidemiology","Public Health","Psychiatry","Surgery","Radiology"],
+  "Architecture":["Urban Planning","Sustainable Design"],
+  "Business":["Finance","Management","Marketing","Entrepreneurship","Operations Research"],
+  "Agriculture":["Agronomy","Food Science","Soil Science"],
+  "Complexity Science":["Network Science","Chaos Theory","Cybernetics","Emergence","Evolutionary Game Theory"]
+};
+Object.entries(F2S).forEach(([f,ss])=>ss.forEach(s=>e(f,s,"hier",4)));
+
+// Deep
+[["Physics","General Relativity",3],["Physics","Special Relativity",3],["Physics","Quantum Field Theory",3],
+ ["Physics","Statistical Mechanics",3],["Physics","Superstring Theory",3],["Physics","Plasma Physics",3],
+ ["Astrophysics","Black Holes",3],["Astrophysics","Dark Matter & Dark Energy",3],["Astrophysics","Stellar Physics",3],
+ ["Chemistry","Materials Science",3],["Chemistry","Polymer Science",3],["Chemistry","Electrochemistry",3],
+ ["Biology","Molecular Biology",3],["Biology","Neuroscience",3],["Biology","Immunology",3],["Biology","Epigenetics",3],
+ ["Geology","Climatology",3],["Geology","Seismology",3],
+ ["Mathematics","Abstract Algebra",3],["Mathematics","Category Theory",3],["Mathematics","Set Theory",3],
+ ["Mathematics","Differential Geometry",3],["Mathematics","Numerical Analysis",3],["Mathematics","Discrete Mathematics",3],
+ ["Statistics","Causal Inference",3],["Statistics","Statistical Learning Theory",3],["Statistics","Time Series Analysis",3],
+ ["Logic","Proof Theory",3],["Logic","Computability Theory",3],["Logic","Gödel's Incompleteness",3],
+ ["Computer Science","Computational Complexity",3],["Computer Science","Type Theory",3],
+ ["Computer Science","Formal Verification",3],["Computer Science","Compiler Design",3],
+ ["Psychology","Evolutionary Psychology",3],["Psychology","Positive Psychology",3],["Psychology","Psycholinguistics",3],
+ ["Economics","Econometrics",3],["Economics","Environmental Economics",3],["Economics","Public Economics",3],
+ ["Sociology","Gender Studies",3],["Sociology","Race & Ethnicity Studies",3],
+ ["Political Science","Geopolitics",3],
+ ["Philosophy","Existentialism",3],["Philosophy","Phenomenology",3],["Philosophy","Analytic Philosophy",3],
+ ["Philosophy","Continental Philosophy",3],["Philosophy","Philosophy of Language",3],["Philosophy","Philosophy of Mathematics",3],
+ ["History","History of Science",3],["History","Historiography",3],
+ ["Linguistics","Historical Linguistics",3],["Arts","Semiotics",3],
+ ["Engineering","Control Theory",3],["Engineering","Signal Processing",3],
+ ["Engineering","Telecommunications",3],["Engineering","Structural Engineering",3],
+ ["Medicine","Oncology",3],["Medicine","Genomic Medicine",3],["Medicine","Neurology (Clinical)",3],
+].forEach(([f,s,w])=>e(f,s,"hier",w));
+
+// Cross-disciplinary
+const X = [
+  ["Physics","Mathematics",5],["Quantum Mechanics","Linear Algebra",4],["Electromagnetism","Calculus",4],
+  ["General Relativity","Differential Geometry",4],["Thermodynamics","Statistical Mechanics",4],
+  ["Quantum Mechanics","Quantum Computing",4],["Biology","Chemistry",4],["Biochemistry","Organic Chemistry",5],
+  ["Biochemistry","Cell Biology",5],["Genetics","Molecular Biology",5],["Genetics","CRISPR/Gene Editing",4],
+  ["Neuroscience","Psychology",4],["Neuroscience","Neuropsychology",4],["Immunology","Virology",4],
+  ["Immunology","Pharmacology",4],["Evolutionary Biology","Genetics",4],["Evolutionary Biology","Ecology",4],
+  ["Astrophysics","General Relativity",4],["Computer Science","Mathematics",5],["Computer Science","Statistics",4],
+  ["Machine Learning","Linear Algebra",5],["Machine Learning","Probability Theory",5],["Machine Learning","Calculus",4],
+  ["Deep Learning","Machine Learning",4],["Reinforcement Learning","Machine Learning",4],
+  ["Natural Language Processing","Machine Learning",4],["Computer Vision","Machine Learning",4],
+  ["Generative AI","Deep Learning",4],["Quantum Computing","Quantum Mechanics",5],
+  ["Quantum Computing","Computer Science",5],["Nanotechnology","Physics",4],["Nanotechnology","Chemistry",4],
+  ["Astrobiology","Biology",4],["Astrobiology","Astronomy",4],["Quantum Biology","Quantum Mechanics",4],
+  ["Quantum Biology","Biology",4],["Systems Biology","Genetics",4],["Systems Biology","Mathematics",3],
+  ["Behavioral Economics","Cognitive Psychology",5],["Behavioral Economics","Game Theory",4],
+  ["Neuroeconomics","Neuropsychology",4],["Neuroeconomics","Microeconomics",4],
+  ["Cognitive Science","Cognitive Psychology",5],["Cognitive Science","Neuroscience",4],
+  ["Computational Social Science","Computer Science",4],["Computational Social Science","Sociology",4],
+  ["Social Neuroscience","Social Psychology",4],["Social Neuroscience","Neuroscience",4],
+  ["Environmental Economics","Environmental Science",4],
+  ["Philosophy of Science","History of Science",4],["Philosophy of Science","Epistemology",5],
+  ["Philosophy of Mind","Cognitive Science",4],["Philosophy of Mathematics","Mathematics",4],
+  ["Philosophy of Language","Linguistics",5],["Psycholinguistics","Linguistics",5],
+  ["Sociolinguistics","Sociology",4],["Linguistic Anthropology","Linguistics",4],
+  ["Digital Humanities","Computer Science",4],["Semiotics","Literary Theory",3],
+  ["Complexity Science","Physics",4],["Complexity Science","Biology",4],["Complexity Science","Economics",3],
+  ["Network Science","Graph Theory",5],["Network Science","Sociology",4],
+  ["Chaos Theory","Physics",4],["Chaos Theory","Mathematics",4],
+  ["Cybernetics","Computer Science",4],["Cybernetics","Biology",3],
+  ["Evolutionary Game Theory","Game Theory",5],["Evolutionary Game Theory","Evolutionary Biology",4],
+  ["Bioinformatics","Computer Science",5],["Bioinformatics","Genetics",5],
+  ["Computational Neuroscience","Neuroscience",5],["Computational Neuroscience","Computer Science",5],
+  ["Econophysics","Physics",4],["Econophysics","Economics",4],
+  ["Bioethics","Ethics",5],["Bioethics","Medicine",4],
+  ["Electrical Engineering","Electromagnetism",5],["Chemical Engineering","Chemistry",5],
+  ["Aerospace Engineering","Fluid Dynamics",4],["Mechanical Engineering","Classical Mechanics",5],
+  ["Robotics","Computer Science",4],["Robotics","Mechanical Engineering",4],
+  ["Control Theory","Mathematics",4],["Signal Processing","Information Theory",5],
+  ["Software Engineering","Computer Science",5],
+  ["Biomedical Engineering","Biology",4],["Biomedical Engineering","Medicine",5],
+  ["Genomic Medicine","Genetics",5],["Precision Medicine","Genomic Medicine",4],
+  ["Epidemiology","Statistics",5],["Operations Research","Mathematics",5],
+  ["Finance","Probability Theory",4],["FinTech","Finance",5],["FinTech","Computer Science",4],
+  ["Smart Cities","Urban Planning",5],["Smart Cities","Computer Science",4],
+  ["Autonomous Vehicles","Machine Learning",5],["Autonomous Vehicles","Computer Vision",4],
+  ["Artificial General Intelligence","Machine Learning",4],["Artificial General Intelligence","Philosophy of Mind",4],
+  // People → fields
+  ["Albert Einstein","General Relativity",5],["Albert Einstein","Special Relativity",5],
+  ["Isaac Newton","Classical Mechanics",5],["Isaac Newton","Principia (Newton)",5],["Isaac Newton","Calculus",4],
+  ["Richard Feynman","Quantum Field Theory",5],["Richard Feynman","QED (Feynman)",5],
+  ["Marie Curie","Physics",5],["Marie Curie","Chemistry",4],
+  ["Charles Darwin","Evolutionary Biology",5],["Charles Darwin","On the Origin of Species",5],
+  ["Rosalind Franklin","Molecular Biology",5],["Rosalind Franklin","The Double Helix",4],
+  ["Carl Sagan","Cosmology",4],["Carl Sagan","Cosmos",5],
+  ["Niels Bohr","Quantum Mechanics",5],["Stephen Hawking","Black Holes",5],
+  ["Stephen Hawking","A Brief History of Time",5],["Gregor Mendel","Genetics",5],
+  ["Alan Turing","Computability Theory",5],["Alan Turing","Machine Learning",4],
+  ["Ada Lovelace","Algorithms",5],["John von Neumann","Mathematics",5],["John von Neumann","Computer Architecture",4],
+  ["Claude Shannon","Information Theory",5],["Claude Shannon","A Math Theory of Comm.",5],
+  ["Leonhard Euler","Graph Theory",5],["Leonhard Euler","Number Theory",4],
+  ["Grace Hopper","Programming Languages",5],["Kurt Gödel","Gödel's Incompleteness",5],
+  ["Edsger Dijkstra","Algorithms",5],["Georg Cantor","Set Theory",5],
+  ["Adam Smith","Microeconomics",5],["Adam Smith","The Wealth of Nations",5],
+  ["Karl Marx","Macroeconomics",4],["Karl Marx","Das Kapital",5],["Karl Marx","Sociology",4],
+  ["John Maynard Keynes","Macroeconomics",5],
+  ["Sigmund Freud","Clinical Psychology",5],["Sigmund Freud","The Interpretation of Dreams",5],
+  ["Max Weber","Cultural Sociology",5],["Max Weber","The Protestant Ethic",5],
+  ["Hannah Arendt","Political Theory",5],["Hannah Arendt","Origins of Totalitarianism",5],
+  ["Émile Durkheim","Sociology",5],["Daniel Kahneman","Behavioral Economics",5],
+  ["Daniel Kahneman","Thinking Fast and Slow",5],["Pierre Bourdieu","Cultural Sociology",5],
+  ["Jean Piaget","Developmental Psychology",5],
+  ["Aristotle","Ethics",5],["Aristotle","Metaphysics",4],
+  ["Plato","Epistemology",4],["Plato","The Republic (Plato)",5],
+  ["Immanuel Kant","Epistemology",5],["Immanuel Kant","Critique of Pure Reason",5],
+  ["Friedrich Nietzsche","Existentialism",4],["Friedrich Nietzsche","Beyond Good and Evil",5],
+  ["Michel Foucault","Continental Philosophy",4],["Michel Foucault","Discipline and Punish",5],
+  ["Noam Chomsky","Syntax",5],["Noam Chomsky","Psycholinguistics",4],
+  ["Ludwig Wittgenstein","Philosophy of Language",5],["Ludwig Wittgenstein","Philosophical Investigations",5],
+  ["Martin Heidegger","Phenomenology",5],["Martin Heidegger","Being and Time",5],
+  ["Simone de Beauvoir","Ethics",4],["Simone de Beauvoir","The Second Sex",5],
+  ["Jacques Derrida","Continental Philosophy",5],["Jacques Derrida","Of Grammatology",5],
+  ["Nikola Tesla","Electrical Engineering",5],["Louis Pasteur","Microbiology",5],
+  ["Florence Nightingale","Epidemiology",4],["Florence Nightingale","Public Health",4],
+  ["Frank Lloyd Wright","Architecture",5],["Peter Drucker","Management",5],
+  ["Norbert Wiener","Cybernetics",5],["Ilya Prigogine","Complexity Science",5],
+  ["Herbert Simon","Operations Research",4],["Herbert Simon","Complexity Science",4],
+  // Books → fields
+  ["The Selfish Gene","Evolutionary Biology",5],["The Elegant Universe","Superstring Theory",5],
+  ["Silent Spring","Ecology",5],["CLRS (Algorithms)","Algorithms",5],
+  ["Gödel Escher Bach","Gödel's Incompleteness",5],["Gödel Escher Bach","Artificial General Intelligence",4],
+  ["SICP","Programming Languages",5],["The Innovator's Dilemma","Entrepreneurship",5],
+  ["The Design of Everyday Things","Engineering",3],["Thinking in Systems","Systems Thinking",5],
+  ["Guns Germs and Steel","Cultural Anthropology",4],["Guns Germs and Steel","Economic History",4],
+  ["Emergence (Holland)","Complexity Science",5],
+];
+X.forEach(([s,t,w])=>e(s,t,"cross",w));
+
+// ── BUILD NODE MAP ────────────────────────────────────────────────
+const nodeMap = {};
+NODES.forEach(nd=>{ nodeMap[nd.id]=nd; });
+
+// Resolve edge source/target to node objects, skip unknowns
+const resolvedEdges = EDGES.map(ed=>({
+  s: nodeMap[ed.s], t: nodeMap[ed.t], kind: ed.kind, w: ed.w
+})).filter(ed=>ed.s&&ed.t);
+
+// ── CANVAS SETUP ─────────────────────────────────────────────────
+const wrap = document.getElementById('canvas-wrap');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize(){
+  W = wrap.offsetWidth; H = wrap.offsetHeight;
+  canvas.width = W; canvas.height = H;
+}
+resize();
+
+// ── FORCE SIMULATION ─────────────────────────────────────────────
+const RADII = {hub:14, field:8, sub:5, deep:4, emerging:6, person:5, book:4};
+
+// Spread initial positions in a big circle to avoid mass overlap
+const hubs = NODES.filter(n=>n.type==="hub");
+const hubAngle = (2*Math.PI)/hubs.length;
+hubs.forEach((h,i)=>{
+  h.x = W/2 + Math.cos(i*hubAngle)*600;
+  h.y = H/2 + Math.sin(i*hubAngle)*600;
+});
+NODES.forEach(nd=>{
+  if(nd.type==="hub") return;
+  // find connected hub
+  const hubEdge = resolvedEdges.find(ed=>ed.s===nd&&ed.t.type==="hub")||resolvedEdges.find(ed=>ed.t===nd&&ed.s.type==="hub");
+  if(hubEdge){
+    const hub = hubEdge.s.type==="hub"?hubEdge.s:hubEdge.t;
+    nd.x = hub.x + (Math.random()-0.5)*300;
+    nd.y = hub.y + (Math.random()-0.5)*300;
+  } else {
+    nd.x = W/2+(Math.random()-0.5)*1200;
+    nd.y = H/2+(Math.random()-0.5)*1200;
+  }
+  nd.vx=0; nd.vy=0;
+});
+
+function tick(){
+  const alpha = 0.04;
+  const visNodes = NODES.filter(n=>!n.hidden);
+  const visEdges = resolvedEdges.filter(ed=>!ed.s.hidden&&!ed.t.hidden&&ed.w>=minW);
+
+  // Reset forces
+  visNodes.forEach(n=>{n.fx=0; n.fy=0;});
+
+  // Repulsion
+  for(let i=0;i<visNodes.length;i++){
+    for(let j=i+1;j<visNodes.length;j++){
+      const a=visNodes[i], b=visNodes[j];
+      const dx=b.x-a.x, dy=b.y-a.y;
+      const dist2=dx*dx+dy*dy+1;
+      const dist=Math.sqrt(dist2);
+      let str = a.type==="hub"||b.type==="hub" ? 80000 :
+                a.type==="field"||b.type==="field" ? 20000 : 4000;
+      const f=str/dist2;
+      const fx=f*dx/dist, fy=f*dy/dist;
+      a.fx-=fx; a.fy-=fy;
+      b.fx+=fx; b.fy+=fy;
+    }
+  }
+
+  // Attraction (edges)
+  visEdges.forEach(ed=>{
+    const dx=ed.t.x-ed.s.x, dy=ed.t.y-ed.s.y;
+    const dist=Math.sqrt(dx*dx+dy*dy)+0.1;
+    const target = ed.kind==="hier" ? 90 : 280;
+    const f=(dist-target)*0.015*ed.w;
+    ed.s.fx+=f*dx/dist; ed.s.fy+=f*dy/dist;
+    ed.t.fx-=f*dx/dist; ed.t.fy-=f*dy/dist;
+  });
+
+  // Gravity to center
+  visNodes.forEach(n=>{
+    n.fx+=(W/2-n.x)*0.002;
+    n.fy+=(H/2-n.y)*0.002;
+  });
+
+  // Integrate
+  visNodes.forEach(n=>{
+    n.vx=(n.vx+n.fx*alpha)*0.8;
+    n.vy=(n.vy+n.fy*alpha)*0.8;
+    if(n===dragging){n.vx=0;n.vy=0;return;}
+    n.x+=n.vx; n.y+=n.vy;
+  });
+}
+
+// ── PAN / ZOOM / DRAG ────────────────────────────────────────────
+let panX=0, panY=0, scale=0.28;
+let isPanning=false, panStart={x:0,y:0};
+let dragging=null;
+let hoveredNode=null;
+let searchTerm="";
+let minW=1;
+
+function toWorld(cx,cy){ return {x:(cx-W/2)/scale-panX+W/2, y:(cy-H/2)/scale-panY+H/2}; }
+function toScreen(wx,wy){ return {x:(wx-W/2+panX)*scale+W/2, y:(wy-H/2+panY)*scale+H/2}; }
+
+canvas.addEventListener('mousedown',ev=>{
+  const p=toWorld(ev.offsetX,ev.offsetY);
+  const hit=NODES.find(n=>!n.hidden&&Math.hypot(n.x-p.x,n.y-p.y)<(RADII[n.type]||5)+8);
+  if(hit){dragging=hit;}
+  else{isPanning=true;panStart={x:ev.offsetX-panX*scale,y:ev.offsetY-panY*scale};}
+});
+canvas.addEventListener('mousemove',ev=>{
+  if(dragging){
+    const p=toWorld(ev.offsetX,ev.offsetY);
+    dragging.x=p.x; dragging.y=p.y; dragging.vx=0; dragging.vy=0;
+    return;
+  }
+  if(isPanning){
+    panX=(ev.offsetX-panStart.x)/scale;
+    panY=(ev.offsetY-panStart.y)/scale;
+    return;
+  }
+  const p=toWorld(ev.offsetX,ev.offsetY);
+  hoveredNode=NODES.find(n=>!n.hidden&&Math.hypot(n.x-p.x,n.y-p.y)<(RADII[n.type]||5)+6)||null;
+  const tt=document.getElementById('tooltip');
+  if(hoveredNode){
+    tt.style.display='block';
+    tt.style.left=(ev.offsetX+14)+'px';
+    tt.style.top=(ev.offsetY-10)+'px';
+    tt.textContent=hoveredNode.id+'\n['+hoveredNode.type+' · '+hoveredNode.domain+']';
+  } else {
+    tt.style.display='none';
+  }
+});
+canvas.addEventListener('mouseup',()=>{dragging=null;isPanning=false;});
+canvas.addEventListener('mouseleave',()=>{dragging=null;isPanning=false;});
+canvas.addEventListener('wheel',ev=>{
+  ev.preventDefault();
+  const factor=ev.deltaY<0?1.12:0.89;
+  scale=Math.max(0.05,Math.min(5,scale*factor));
+},{passive:false});
+
+// ── DRAW ─────────────────────────────────────────────────────────
+const COLORS={
+  "Natural Sciences":"#3a8fd4",
+  "Formal Sciences":"#a070e0",
+  "Social Sciences":"#e07840",
+  "Humanities":"#e05070",
+  "Applied Sciences":"#40b870",
+  "Interdisciplinary":"#e0c030"
+};
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(W/2,H/2);
+  ctx.scale(scale,scale);
+  ctx.translate(-W/2+panX,-H/2+panY);
+
+  const visNodes = NODES.filter(n=>!n.hidden);
+  const visEdges = resolvedEdges.filter(ed=>!ed.s.hidden&&!ed.t.hidden&&ed.w>=minW);
+
+  // Determine highlight set
+  const hl = hoveredNode ? new Set(
+    resolvedEdges.filter(ed=>ed.s===hoveredNode||ed.t===hoveredNode)
+                 .flatMap(ed=>[ed.s.id,ed.t.id])
+  ) : searchTerm ? new Set(visNodes.filter(n=>n.id.toLowerCase().includes(searchTerm)).map(n=>n.id)) : null;
+
+  // Draw edges
+  visEdges.forEach(ed=>{
+    const active = !hl || hl.has(ed.s.id)||hl.has(ed.t.id);
+    ctx.globalAlpha = active ? (ed.kind==="hier"?0.5:0.2) : 0.03;
+    ctx.strokeStyle = active ? (ed.kind==="hier"?"#444":"#2a3a5a") : "#1a1a1a";
+    ctx.lineWidth = ed.kind==="hier" ? (ed.w*0.3+0.3) : 0.6;
+    if(ed.kind==="cross"){ctx.setLineDash([3,5]);}else{ctx.setLineDash([]);}
+    ctx.beginPath();
+    ctx.moveTo(ed.s.x,ed.s.y);
+    ctx.lineTo(ed.t.x,ed.t.y);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Draw nodes
+  visNodes.forEach(nd=>{
+    const r=RADII[nd.type]||4;
+    const col=COLORS[nd.domain]||"#888";
+    const dimmed = hl && !hl.has(nd.id);
+    ctx.globalAlpha = dimmed ? 0.06 : 1;
+
+    ctx.beginPath();
+    if(nd.type==="hub"){
+      ctx.arc(nd.x,nd.y,r,0,2*Math.PI);
+      ctx.fillStyle="#fff";
+      ctx.fill();
+    } else if(nd.type==="field"){
+      ctx.arc(nd.x,nd.y,r,0,2*Math.PI);
+      ctx.strokeStyle=col; ctx.lineWidth=1.5;
+      ctx.fillStyle="rgba(0,0,0,0.6)"; ctx.fill(); ctx.stroke();
+    } else if(nd.type==="sub"){
+      ctx.rect(nd.x-r,nd.y-r,r*2,r*2);
+      ctx.strokeStyle=col+"88"; ctx.lineWidth=1.2;
+      ctx.fillStyle="rgba(0,0,0,0.5)"; ctx.fill(); ctx.stroke();
+    } else if(nd.type==="deep"){
+      ctx.rect(nd.x-r,nd.y-r,r*2,r*2);
+      ctx.strokeStyle="#333"; ctx.lineWidth=0.8;
+      ctx.fillStyle="rgba(0,0,0,0.4)"; ctx.fill(); ctx.stroke();
+    } else if(nd.type==="emerging"){
+      ctx.save(); ctx.translate(nd.x,nd.y); ctx.rotate(Math.PI/4);
+      ctx.rect(-r,-r,r*2,r*2);
+      ctx.strokeStyle="#4a9eff"; ctx.lineWidth=1.4;
+      ctx.fillStyle="rgba(0,0,0,0.6)"; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if(nd.type==="person"){
+      ctx.moveTo(nd.x,nd.y-r-2);
+      ctx.lineTo(nd.x+r+1,nd.y+r);
+      ctx.lineTo(nd.x-r-1,nd.y+r);
+      ctx.closePath();
+      ctx.fillStyle="#606060"; ctx.fill();
+    } else if(nd.type==="book"){
+      ctx.rect(nd.x-r*1.8,nd.y-r*1.1,r*3.6,r*2.2);
+      ctx.strokeStyle="#777"; ctx.lineWidth=0.9;
+      ctx.fillStyle="rgba(0,0,0,0.5)"; ctx.fill(); ctx.stroke();
+    }
+
+    // Label
+    if(!dimmed){
+      const isHub=nd.type==="hub", isField=nd.type==="field";
+      ctx.font=isHub?"bold 13px 'Courier New'":isField?"10px 'Courier New'":"8px 'Courier New'";
+      ctx.fillStyle=isHub?"#ffffff":isField?col+"cc":"#606068";
+      ctx.globalAlpha=dimmed?0.05:1;
+      const lx=nd.x+r+4, ly=nd.y+3;
+      const label=nd.id.length>28?nd.id.slice(0,26)+'…':nd.id;
+      ctx.fillText(label,lx,ly);
+    }
+    ctx.globalAlpha=1;
+  });
+
+  ctx.restore();
+}
+
+// ── LOOP ─────────────────────────────────────────────────────────
+let frame=0;
+function loop(){
+  if(frame<800) tick(); // simulate for a while then coast
+  frame++;
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ── FILTERS ──────────────────────────────────────────────────────
+function applyFilters(){
+  const domains=new Set([...document.querySelectorAll('.df:checked')].map(c=>c.value));
+  const showPpl=document.getElementById('tp').checked;
+  const showEmg=document.getElementById('te').checked;
+  const showBk=document.getElementById('tb').checked;
+  const showDp=document.getElementById('td').checked;
+  minW=parseInt(document.getElementById('ws').value);
+  NODES.forEach(nd=>{
+    let v=domains.has(nd.domain);
+    if(nd.type==="person"&&!showPpl) v=false;
+    if(nd.type==="emerging"&&!showEmg) v=false;
+    if(nd.type==="book"&&!showBk) v=false;
+    if(nd.type==="deep"&&!showDp) v=false;
+    nd.hidden=!v;
+  });
+}
+document.querySelectorAll('.df,#tp,#te,#tb,#td').forEach(el=>el.addEventListener('change',applyFilters));
+document.getElementById('ws').addEventListener('input',e=>{
+  document.getElementById('wv').textContent=e.target.value;
+  applyFilters();
+});
+document.getElementById('search').addEventListener('input',e=>{
+  searchTerm=e.target.value.toLowerCase().trim();
+  hoveredNode=null;
+});
+window.addEventListener('resize',()=>{ resize(); });
+</script>
+</body>
+</html>
